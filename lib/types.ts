@@ -5,49 +5,67 @@
  * here first — that friction is the point.
  */
 export type TechName =
-  | "AWS S3"
   | "Auth0"
+  | "AWS CloudWatch"
+  | "AWS Fargate"
+  | "AWS S3"
+  | "Bun"
   | "Celery"
   | "Chrome Extensions API"
+  | "Claude"
   | "Cohere"
   | "Docker"
   | "Firebase"
   | "Flask"
   | "Flutter"
-  | "GPT-3.5"
   | "Google Gemini API"
+  | "GPT-3.5"
   | "Grafana"
+  | "Hono"
   | "JinaAI"
   | "K-Means"
+  | "LangChain"
+  | "LaTeX"
   | "LLM APIs"
   | "LLMs"
-  | "LaTeX"
-  | "LangChain"
   | "Manifest V3"
   | "MySQL"
+  | "n8n"
   | "Next.js"
   | "Node.js"
+  | "pgvector"
   | "PHP"
   | "PostgreSQL"
   | "Prometheus"
   | "Prototyping"
   | "Python"
-  | "REST API"
   | "RabbitMQ"
   | "React"
   | "Redis"
-  | "SQL"
+  | "REST API"
   | "Semantic Matching"
   | "Semantic Search"
+  | "SQL"
   | "Stencil.js"
+  | "Supabase"
   | "Team Leadership"
+  | "Twilio"
   | "TypeScript"
-  | "n8n"
-  | "pgvector";
+  | "VAPI";
 
 export interface ProjectMetric {
   label: string;
   value: string;
+}
+
+/** One measured change, drawn as a before/after bar pair on the case study. Seconds. */
+export interface BeforeAfter {
+  label: string;
+  before: number;
+  after: number;
+  /** Shown instead of the number when the measurement was a range, e.g. "9–11 s". */
+  beforeText?: string;
+  afterText?: string;
 }
 
 export interface Project {
@@ -57,6 +75,7 @@ export interface Project {
   description: string;
   techStack: TechName[];
   metrics?: ProjectMetric[];
+  beforeAfter?: BeforeAfter[];
   architecture?: string;
   story?: string;
   github?: string;
@@ -118,6 +137,8 @@ export interface Contact {
 
 export interface About {
   name: string;
+  /** The home page's "Now" panel. */
+  now: { title: string; detail: string };
   bio: string[];
   currentlyExploring: string[];
   contact: Contact;

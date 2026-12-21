@@ -5,6 +5,7 @@ import { ListRow, RowList } from "@/components/list-row";
 import { Markdown } from "@/components/markdown";
 import { MEASURE, Page, PageHeader, Section, Split } from "@/components/page";
 import { getProjectBySlug, getRelatedProjects, projects } from "@/content/projects";
+import type { BeforeAfter } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface PageProps {
@@ -36,6 +37,15 @@ export default async function ProjectDetailPage({ params }: PageProps) {
   // went unread. A section exists only once its field is written.
   const sections = [
     { id: "overview", title: "Overview", body: <p>{project.description}</p> },
+    ...(project.beforeAfter
+      ? [
+          {
+            id: "before-after",
+            title: "Before and after",
+            body: <BeforeAfterChart rows={project.beforeAfter} />,
+          },
+        ]
+      : []),
     ...(project.architecture
       ? [
           {
@@ -161,5 +171,34 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         </Section>
       )}
     </Page>
+  );
+}
+
+/** Measured before/after pairs as bars on one shared scale, so the drops compare honestly. */
+function BeforeAfterChart({ rows }: { rows: BeforeAfter[] }) {
+  const max = Math.max(...rows.map((r) => r.before));
+  const bar = (value: number) => ({ width: `${Math.max((value / max) * 100, 1)}%` });
+  return (
+    <figure>
+      <figcaption className="text-small text-muted mb-6">
+        Seconds of silence a caller heard, measured on production calls before and after the change.{" "}
+        <span className="text-subtle">Grey: before. Solid: after.</span>
+      </figcaption>
+      <ul className="space-y-5">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <p className="text-small">{r.label}</p>
+            <div className="mt-1.5 grid grid-cols-[1fr_6.5rem] items-center gap-x-3 gap-y-1">
+              <div className="bg-line h-2 rounded-full" style={bar(r.before)} />
+              <span className="text-meta text-subtle font-mono">
+                {r.beforeText ?? `${r.before} s`}
+              </span>
+              <div className="bg-foreground h-2 rounded-full" style={bar(r.after)} />
+              <span className="text-meta font-mono">{r.afterText ?? `${r.after} s`}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </figure>
   );
 }

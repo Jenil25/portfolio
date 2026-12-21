@@ -305,6 +305,199 @@ export const failures: Failure[] = [
         "Tying a key to a user is fine; making the key out of their ID isn't. A key has to be secret and replaceable, and an identifier is neither.",
     },
   },
+  {
+    slug: "voice-reschedule-cancelled-appointment",
+    title: "A reschedule cancelled the caller's only appointment",
+    date: "2026-08",
+    severity: "critical",
+    category: "bug",
+    description:
+      'A "move me to a sooner exam" flow booked the new visit, then cancelled the caller\'s only appointment. The cancel also flagged the account for walk-in.',
+    postMortem: {
+      whatHappened:
+        "The model ran a book-then-cancel sequence from prompt instructions and cancelled the wrong appointment.",
+      rootCause:
+        "A destructive multi-step action lived in the prompt instead of in one server operation.",
+      theFix:
+        "Replaced it with one in-place server reschedule that changes the visit type, moved the cancellation rule into the tool result, and reversed the account flag by hand.",
+      whatILearned:
+        "Destructive multi-step actions belong in one atomic server operation, never in a prompt.",
+    },
+  },
+  {
+    slug: "voice-holiday-script",
+    title: "The holiday closure script never ran",
+    date: "2026-09",
+    severity: "major",
+    category: "architecture",
+    description:
+      "A date-gated holiday block went out in the system prompt without a test on a real call. The platform passed it to the model as literal text, so holiday callers were forwarded to closed desks.",
+    postMortem: {
+      whatHappened: "The holiday logic never ran; the model just saw the raw template text.",
+      rootCause: "The voice platform doesn't evaluate control tags in system prompts.",
+      theFix:
+        'Closures became a slot the server fills at call start from the holidays table, plus a closure script staff can edit, then sudden and partial closures with a "close phones now" control.',
+      whatILearned: "Verify any template or config construct with a real call before production.",
+    },
+  },
+  {
+    slug: "voice-dropped-model-calls",
+    title: "Dropped calls with nothing in our logs",
+    date: "2026-11",
+    severity: "major",
+    category: "bug",
+    description:
+      "Eleven production calls ended with a model failure after the voice platform waited the full timeout for our model endpoint. Our server logged nothing for those requests.",
+    postMortem: {
+      whatHappened:
+        "Every drop I could check was on one provider leg, and a load-balancer sweep found a small share of requests hanging. Several confident explanations, including the AI assistant's, turned out to be wrong.",
+      rootCause: "Still open. The requests died before our code ever saw them.",
+      theFix:
+        "A first-output deadline that starts a second provider in parallel and takes whichever replies first, plus logging the moment a request arrives. After deploy: no error endings in the next 43 calls, and two calls rescued.",
+      whatILearned:
+        "Prove where a request dies before naming a cause, and log arrival before doing any work.",
+    },
+  },
+  {
+    slug: "voice-memory-leak-sort-order",
+    title: "A memory leak hidden in a sort order",
+    date: "2026-12",
+    severity: "major",
+    category: "bug",
+    description:
+      "Production tasks hit their memory limit and returned bad-gateway errors, ending a few live calls, in three episodes before the cause was found.",
+    postMortem: {
+      whatHappened:
+        "Memory climbed on every five-minute call-sync tick until the tasks were killed.",
+      rootCause:
+        "The sync's cursor query sorted rows with no start time first, so each tick fell back to the start date and re-listed every call since early November, about 273 MB a tick.",
+      theFix:
+        "A watcher that logs in-flight requests on memory spikes found it. I excluded unstarted rows and made a failed read throw; task memory went from 96–99% daily peaks to about 4%.",
+      whatILearned:
+        "Instrument before guessing. And in Postgres, nulls sort first in descending order.",
+    },
+  },
+  {
+    slug: "voice-transfer-argument",
+    title: "A one-line transfer change broke transfers",
+    date: "2026-10",
+    severity: "major",
+    category: "bug",
+    description:
+      'I added a "reason" argument to the transfer tool so staff would see why a call came in. The platform then failed the transfer or tried to dial the text as a phone number.',
+    postMortem: {
+      whatHappened:
+        "Callers couldn't be transferred on dev and on at least one production test call.",
+      rootCause:
+        "The platform's transfer tools must take no arguments, and I had removed the contract test that guarded that without knowing why it existed.",
+      theFix:
+        "Reverted the same evening. The reason is now labelled on the server by a fast model, and the contract test is back.",
+      whatILearned: "Never remove a guard test until you know why it's there.",
+    },
+  },
+  {
+    slug: "voice-flags-lost-on-redeploy",
+    title: "Feature flags vanished on redeploy",
+    date: "2026-10",
+    severity: "major",
+    category: "architecture",
+    description:
+      "Re-registering the server's task definition silently reset flags that had been set by hand. Call memory was switched off in production for about three days.",
+    postMortem: {
+      whatHappened:
+        "Each new task revision started from the registration script's defaults, not from the values that were running.",
+      rootCause:
+        "The real defaults lived outside the script, and registering a task isn't the same as rolling out a setting.",
+      theFix:
+        "Declared defaults in the registration script, added a set-flag command, and built a drift check.",
+      whatILearned: "Compare against the environment that is running, not the one you intended.",
+    },
+  },
+  {
+    slug: "voice-robocalls-counted-as-wins",
+    title: "Robocalls counted as wins",
+    date: "2026-09",
+    severity: "major",
+    category: "bug",
+    description:
+      'The headline share of calls the agent resolved read 41% when the real figure was 33.5%. Robocalls the bot "finished" were counted as successes.',
+    postMortem: {
+      whatHappened: "Every report and the weekly summary overstated how well the agent was doing.",
+      rootCause: "The call classifier had no concept of spam.",
+      theFix:
+        "Excluded robocalls from reports, later refined to cover silent calls with no caller ID, and eventually replaced keyword labels with model-assigned intent labels; reports now refuse to run while any call is unlabelled.",
+      whatILearned: "Be most suspicious of good news. Check what's in the numerator.",
+    },
+  },
+  {
+    slug: "voice-invented-office-policy",
+    title: "The agent invented an office policy",
+    date: "2026-07",
+    severity: "major",
+    category: "bug",
+    description:
+      'With a "never transfer" rule and no knowledge-base answer, the model made up a generic receptionist policy and refused transfers, with full confidence.',
+    postMortem: {
+      whatHappened: "Callers heard invented policy instead of reaching a person.",
+      rootCause:
+        "The escape hatch was forbidden, and there was no grounded answer to give instead.",
+      theFix: "A never-invent rule, and a branch to a human whenever there's no grounded answer.",
+      whatILearned:
+        "Forbid the escape hatch without giving the model a grounded answer, and it will fabricate one.",
+    },
+  },
+  {
+    slug: "voice-silent-deploys",
+    title: "Two weeks of deploys that failed silently",
+    date: "2026-12",
+    severity: "major",
+    category: "bug",
+    description:
+      "Every bot-server merge for about two weeks failed its dev deploy without writing a log. Nobody noticed, because main looked merged.",
+    postMortem: {
+      whatHappened: "Builds stopped before logging anything, and dev stayed on an old version.",
+      rootCause:
+        "A shell on my machine rewrote a path in the CI setup script, so the log group and the deploy role's permission didn't match.",
+      theFix:
+        "Stopped the path rewrite, made every early stop print its reason (with tests), and corrected the role.",
+      whatILearned:
+        "A pipeline that fails silently is worse than none. Make every stop explain itself.",
+    },
+  },
+  {
+    slug: "serverless-frozen-background-work",
+    title: "13,500 errors a day from work a function never awaited",
+    date: "2026-12",
+    severity: "major",
+    category: "architecture",
+    description:
+      "Scheduled serverless jobs on a multi-tenant platform logged about 13,500 connection timeouts a day. It looked like a database problem.",
+    postMortem: {
+      whatHappened: "Each error surfaced on the next invocation, not on the one that caused it.",
+      rootCause:
+        "The handler answered before its background refreshes finished. The runtime froze them, and their timers ran out in wall-clock time while frozen.",
+      theFix: "Awaited all in-flight work before returning. Errors went to zero.",
+      whatILearned: "Never leave async work running after a serverless function returns.",
+    },
+  },
+  {
+    slug: "voice-watchdog-shelved",
+    title: "Built a watchdog the data said not to ship",
+    date: "2026-08",
+    severity: "minor",
+    category: "decision",
+    description:
+      "I built a watchdog to rescue calls stuck in silence, then tested it on real calls before switching it on. The data said no.",
+    postMortem: {
+      whatHappened:
+        "On 5,741 production calls, 118 ended in silence timeouts, and only about 4 would have been real saves.",
+      rootCause:
+        "I designed the detector before sizing the problem. Against those 4 saves it would have broken 8 valid insurance checks and sent up to 90 transfers to callers who had already hung up.",
+      theFix: "Shelved it behind its flag.",
+      whatILearned:
+        "Size the win on real data before shipping a detector, even one you've already built.",
+    },
+  },
 ];
 
 /** Newest first. Same-month entries keep their array order (the sort is stable). */

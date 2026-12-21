@@ -6,7 +6,7 @@ export const changelog: ChangelogEntry[] = [
     role: "Software Engineer Intern",
     place: "Clear Lakes Dental",
     description:
-      "Onsite co-op in Minnesota on a live voice AI agent: the first thing patients hear when they call a clinic, running 24/7 across four clinics at ~1,400 calls a week. I inherited it already deployed, so the work is scaling, reliability, latency, and compliance, not the initial build.",
+      "Six-month onsite co-op in Minnesota on a live voice AI agent: the first thing patients hear when they call a clinic, running 24/7 and growing from ~1,000 to ~2,000 calls a week. I inherited it already deployed, so the work was scaling, reliability, latency, and compliance. In the last month I also took over the AWS infrastructure for a new multi-tenant healthcare platform.",
   },
   {
     date: "2026-02",

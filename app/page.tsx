@@ -15,14 +15,15 @@ const contactLinks = [
 ];
 
 // The voice agent's headline results, as stated in its /experience bullets. Keep in sync.
+// Verified against the co-op work record (Dec 2026).
 const results = [
-  { value: "~16% → ~40%", label: "Calls the agent resolves on its own" },
-  { value: "1–2.5 s", label: "Latency cut from each turn" },
-  { value: "~26.5 h", label: "Staff time recovered every week" },
+  { value: "~30% → ~42%", label: "Calls the agent resolved on its own" },
+  { value: "8–11 s → 1–3 s", label: "Dead air on handoffs and tool turns" },
+  { value: "~1k → ~2k", label: "Calls a week while I owned it" },
 ];
 
 export default function HomePage() {
-  const now = experience[0];
+  const lastRole = experience[0];
   const featured = getFeaturedProjects(3);
   const recentFailures = getFailuresByDate()
     .filter((f) => f.severity !== "minor")
@@ -35,9 +36,10 @@ export default function HomePage() {
           <h1 className="text-display">Jenil Mahyavanshi</h1>
           <p className="text-lead mt-5">Software engineer building production AI systems.</p>
           <p className={cn("text-muted mt-4", MEASURE)}>
-            On co-op at Clear Lakes Dental, I own latency, reliability, and compliance for a voice
-            AI agent that answers ~1,400 patient calls a week. Before that, two and a half years
-            building RAG and LLM platforms at Jeavio. MS CS at Northeastern.
+            Most recently, a co-op at Clear Lakes Dental, where I owned latency, reliability, and
+            compliance for a voice AI agent answering up to ~2,000 patient calls a week. Before
+            that, two and a half years building RAG and LLM platforms at Jeavio. MS CS at
+            Northeastern.
           </p>
           <ul className="text-small mt-8 flex flex-wrap gap-x-6 gap-y-2">
             {contactLinks.map(({ label, glyph, href, download }) => {
@@ -73,10 +75,12 @@ export default function HomePage() {
             <span aria-hidden className="bg-accent size-1.5 rounded-full" />
             Now
           </p>
-          <p className="mt-3 font-medium">{now.role}</p>
-          <p className="text-small text-muted">{now.company}</p>
-          <p className="text-meta text-subtle mt-1 font-mono">{now.dates}</p>
-          <dl className="mt-8 space-y-5">
+          <p className="mt-3 font-medium">{about.now.title}</p>
+          <p className="text-small text-muted mt-1">{about.now.detail}</p>
+          <p className="text-meta text-subtle mt-8 font-mono">
+            Last role: {lastRole.company}, {lastRole.dates}
+          </p>
+          <dl className="mt-4 space-y-5">
             {results.map(({ value, label }) => (
               // dt must come first in the markup; flex-col-reverse puts the number on top.
               <div key={label} className="flex flex-col-reverse gap-0.5">
