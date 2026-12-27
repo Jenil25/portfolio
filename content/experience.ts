@@ -30,7 +30,7 @@ export const experience: Experience[] = [
       "Evaluated LLMs for tool-call reliability on live voice legs (Aug 2026): rejected models that stalled or invented bookings, and moved complex flows to Claude Sonnet 4.6 and lighter ones to Haiku 4.5.",
       "Built monitoring for an in-house voice platform: per-call facts with no patient data, CloudWatch alarms, and an 11-rule incidents engine with email alerts.",
       "Diagnosed production incidents from evidence (a sort-order memory leak, a missing telephony timeout, dropped model calls) and fixed them with instrumentation, explicit timeouts, and a parallel-provider deadline. Task memory went from 96–99% daily peaks to ~4%.",
-      "In my last month, took over AWS infrastructure for a new multi-tenant healthcare platform (Terraform, ECS Fargate on ARM, Aurora Serverless v2): grouped services into multi-container tasks for about half the compute cost, and cut a serverless job's errors from ~13.5k a day to zero.",
+      "In my last month, took over AWS infrastructure for a new multi-tenant healthcare platform (Terraform, ECS Fargate on ARM, Aurora Serverless v2): grouped services into multi-container tasks for about half the compute cost, and wrote guards that refuse to deploy any environment holding real data without backups, a firewall, and deletion protection.",
     ],
   },
   {
