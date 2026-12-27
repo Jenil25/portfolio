@@ -2,6 +2,60 @@ import type { Project } from "@/lib/types";
 
 export const projects: Project[] = [
   {
+    slug: "clear-lakes-voice-agent",
+    name: "Voice AI agent for a dental group's phone lines",
+    featured: true,
+    summary:
+      "A 24/7 AI receptionist that answers patient calls, books and reschedules, checks insurance, and hands off to staff. I owned its latency, reliability, scaling, and compliance for six months.",
+    description:
+      "Clear Lakes Dental's voice agent answers patient calls around the clock across five to six clinic lines: it identifies callers, books and reschedules, checks insurance, and transfers to staff. I inherited it already live in June 2026 and owned its latency, reliability, scaling, and compliance through December. Over that time weekly volume doubled to ~2,000 calls while the share of calls it resolved on its own rose from ~30% to ~42%. My part was the bot server and its hosting, much of the call-flow logic, patient-data handling, reporting, and monitoring; another engineer built the in-house voice platform the agent moved to in November.",
+    techStack: [
+      "VAPI",
+      "TypeScript",
+      "Bun",
+      "Hono",
+      "PostgreSQL",
+      "Supabase",
+      "AWS Fargate",
+      "AWS CloudWatch",
+      "Docker",
+      "Twilio",
+      "Claude",
+    ],
+    metrics: [
+      { label: "Calls resolved by the agent (Aug → Nov)", value: "~30% → ~42%" },
+      { label: "Calls a week (Aug → Nov)", value: "~1k → ~2k" },
+      { label: "Transcripts verified clean after redaction", value: "11,058" },
+      { label: "Prompt tokens per call", value: "41k → 28k" },
+      { label: "Interruptions per 100 turns", value: "12.1 → 7.8" },
+      { label: "Time-offering errors on replay", value: "23/24 → 0/24" },
+    ],
+    beforeAfter: [
+      {
+        label: "Handoff between assistants",
+        before: 10,
+        after: 2.3,
+        beforeText: "9–11 s",
+        afterText: "1.6–3.0 s",
+      },
+      {
+        label: "Handoff opening line",
+        before: 3.45,
+        after: 0.65,
+        beforeText: "2.5–4.4 s",
+        afterText: "0.2–1.1 s",
+      },
+      { label: "Insurance check turn", before: 8.4, after: 2 },
+      { label: "Known caller, first speech", before: 13.8, after: 0.6 },
+      { label: "Warm-transfer intro", before: 4.5, after: 3.1 },
+    ],
+    date: "Jun 2026 – Dec 2026",
+    architecture:
+      "The agent is a set of LLM assistants that hand a call to each other: a router that works out what the caller wants, intake to identify them, a scheduler, an insurance leg, and smaller ones for reminders and family bookings. It ran on VAPI, then moved to an in-house voice platform in November. Every assistant calls tools on one TypeScript bot server, which reads and writes the clinics' scheduling data in Postgres.\n\n**The bot server got its own home.** It started inside the main web app on a serverless host, which meant a ~30 s cap on every webhook, cold starts against the voice platform's first-webhook deadline, and fixes waiting for a nightly deploy. I moved it to its own AWS Fargate service: a one-way code sync that leaves patient-data paths out and fails CI if it drifts, one load balancer for dev and prod with a default deny, deploys pinned to a commit with a ~2-minute rollback, and later deploy-on-merge. The cutover went in three tiers (tools, then assistants, then phone numbers), each with a tested rollback.\n\n**Logic moved out of the prompts.** Models are bad at dates, waiting, counting, and multi-step changes, so those moved to the server. Tools return the next instruction and the exact line to say; scheduling rules (who can be booked where, same-day slots on the clinic's clock, walk-in windows, closures) are code, not prose. That shrank the scheduler and intake prompts by 35–45% and took prompt tokens per call from 41k to 28k.\n\n**Patient data stays behind a BAA.** Analysing calls with AI tools that aren't covered by a business associate agreement needed three tiers: numbers-only metrics; a BAA-scoped endpoint that takes only call references, runs the analysis on a covered model, and redacts the answer twice; and a deterministic redactor with stable pseudonyms and an independent verifier for single-call exports. A pre-tool hook blocks shell commands that would reach raw transcripts.\n\n**Features that changed what callers experienced:**\n- Call memory: 28% of calls came within an hour of the same number's last call. After identity verification, the agent offers to pick up where that call left off. Notes are written by a BAA-covered model and kept for 24 hours.\n- Reminder call-backs: callers returning a missed reminder call are greeted with why the clinic called.\n- Held transfers: the platform marked 1,115 of 1,119 desk transfers \"connected\", yet 11.5% of those callers called back within 3 minutes. Now the caller is held until a person answers, and the agent takes the call back if nobody does. Staff get a short written summary.\n- Outbound pre-authorization calls, started from a button on the billing page, that offer to book the next visit.\n\n**Monitoring came late and properly.** On the in-house platform: per-call facts with no patient data, CloudWatch alarms emailed through a topic, and an incidents engine with 11 rules, hour-of-week baselines, a health page and a daily digest.",
+    story:
+      'When I joined, the agent was live and answering calls, and most of my first month went into the places it tripped: booking rules it got wrong, insurance checks that ran inside a webhook and timed out into dead air, and an agent that, told never to transfer and given no answer, confidently invented an office policy.\n\nThe lesson that shaped the rest of the co-op came from a reschedule. A "move me to a sooner exam" flow booked the new visit and then cancelled the caller\'s only appointment, because a destructive two-step action lived in the prompt. The fix was one atomic server operation, and the rule stuck: anything a model gets wrong deterministically belongs on the server. Prompt-only pacing had already failed three times the same way.\n\nMeasuring things honestly turned out to be its own job. The headline resolution figure once read 41% when the real number was 33.5%, because robocalls the bot "finished" counted as wins. A substring bug, truncated booking results, and a teammate turning on call summaries each moved it again. Reports now refuse to run while any call is unlabelled.\n\nSome things I built didn\'t ship, on purpose. A watchdog for calls stuck in silence looked useful until I ran it against 5,741 production calls: about 4 real saves, against 8 broken insurance checks and up to 90 transfers to callers who had already hung up. I shelved it.\n\nThe hardest incidents were the quiet ones: eleven calls dropped with nothing in our logs (fixed with a second provider racing the first and arrival logging), a memory leak hidden in a sort order, and two weeks of deploys that failed without writing a log. Each one ended with the same habit: instrument first, then name the cause.',
+  },
+  {
     slug: "internship-hunt-pipeline",
     name: "Internship Hunt: AI-powered job application pipeline",
     featured: true,
