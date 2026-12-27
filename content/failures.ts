@@ -466,17 +466,17 @@ export const failures: Failure[] = [
   },
   {
     slug: "serverless-frozen-background-work",
-    title: "13,500 errors a day from work a function never awaited",
+    title: "A serverless function returned before its work was done",
     date: "2026-12",
     severity: "major",
     category: "architecture",
     description:
-      "Scheduled serverless jobs on a multi-tenant platform logged about 13,500 connection timeouts a day. It looked like a database problem.",
+      "Scheduled serverless jobs on a multi-tenant platform kept logging connection timeouts. It looked like a database problem.",
     postMortem: {
       whatHappened: "Each error surfaced on the next invocation, not on the one that caused it.",
       rootCause:
         "The handler answered before its background refreshes finished. The runtime froze them, and their timers ran out in wall-clock time while frozen.",
-      theFix: "Awaited all in-flight work before returning. Errors went to zero.",
+      theFix: "Awaited all in-flight work before returning. The timeouts stopped.",
       whatILearned: "Never leave async work running after a serverless function returns.",
     },
   },
